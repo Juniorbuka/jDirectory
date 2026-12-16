@@ -4,7 +4,7 @@
     <div id="actions">
         <div class="btn-group">
             <a href="javascript:;" class="btn btn-success" onclick="location.reload();">
-                {!! svg('tabler-refresh')->toHtml() !!}</i><span>@lang('directory::messages.refresh')</span>
+                {!! \Jevo\JDirectory\JDirectory::icon('refresh', 'fa-refresh') !!}<span>@lang('directory::messages.refresh')</span>
             </a>
         </div>
     </div>

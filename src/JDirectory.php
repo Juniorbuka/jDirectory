@@ -11,6 +11,41 @@ class JDirectory
 {
     private $configs;
 
+    /** @var array<string, string> */
+    private static array $iconCache = [];
+
+    /**
+     * Повертає HTML SVG-іконки Tabler або fallback на FontAwesome, якщо пакет не встановлено.
+     */
+    public static function icon(string $tablerName, string $faClass, bool $singleQuotes = false): string
+    {
+        $cacheKey = $tablerName . '|' . $faClass . '|' . ($singleQuotes ? '1' : '0');
+
+        if (isset(self::$iconCache[$cacheKey])) {
+            return self::$iconCache[$cacheKey];
+        }
+
+        $html = null;
+
+        if (function_exists('svg')) {
+            try {
+                $html = svg('tabler-' . $tablerName)->toHtml();
+            } catch (\Throwable $e) {
+                // Якщо набір іконок tabler недоступний, повертаємо іконку FontAwesome.
+            }
+        }
+
+        if ($html === null || $html === '') {
+            $html = '<i class="fa ' . e($faClass) . '"></i>';
+        }
+
+        if ($singleQuotes) {
+            $html = str_replace('"', "'", $html);
+        }
+
+        return self::$iconCache[$cacheKey] = $html;
+    }
+
     public function getConfigs()
     {
         if ($this->configs !== null) {
@@ -42,7 +77,11 @@ class JDirectory
             $config['columns'] = array_merge($default['columns'], $config['columns'] ?? []);
             $config['tree_config'] = array_merge($default['tree_config'], $config['tree_config'] ?? []);
             $config = array_merge($default, $config);
-            $config['lang'] = array_merge(__('directory::messages'), $config['lang']);
+            $defaultLang = __('directory::messages');
+            $config['lang'] = array_merge(
+                is_array($defaultLang) ? $defaultLang : [],
+                $config['lang'] ?? []
+            );
 
             $sort = 0;
             $config['columns'] = array_map(function($column) use (&$sort) {
@@ -68,6 +107,11 @@ class JDirectory
         return null;
     }
 
+    /**
+     * Повертає пагінований список дочірніх ресурсів з відфільтрованими та обробленими TV.
+     *
+     * @return \Illuminate\Pagination\LengthAwarePaginator
+     */
     public function getResources(SiteContent $parent, array $config, $limit = 25)
     {
         $names = array_keys($config['columns']);
@@ -149,21 +193,26 @@ class JDirectory
 
     public function getCrumbs(SiteContent $folder, SiteContent $container)
     {
-        if ($container == $folder) {
+        if ((int) $container->id === (int) $folder->id) {
             return [];
         }
 
         $parents = [];
 
         foreach (evo()->getParentIds($folder->id) as $id) {
-            $parents[] = $id;
+            $parents[] = (int) $id;
 
-            if ($id == $container->id) {
+            if ((int) $id === (int) $container->id) {
                 break;
             }
         }
 
-        $parents = array_reverse($parents);
+        $parents = array_values(array_filter(array_reverse($parents)));
+
+        // Захист від порожнього WHERE IN / FIND_IN_SET, якщо батьків не знайдено.
+        if ($parents === []) {
+            return collect([$folder]);
+        }
 
         $result = SiteContent::query()
             ->whereIn('id', $parents)
@@ -175,10 +224,15 @@ class JDirectory
 
     private function getTmplvarsValues(array $names = [])
     {
+        if ($names === []) {
+            return [];
+        }
+
         $result = [];
+        $rows = SiteTmplvar::whereIn('name', $names)->get()->keyBy('name');
 
         foreach ($names as $name) {
-            $row = SiteTmplvar::where('name', $name)->first();
+            $row = $rows->get($name);
 
             if (!empty($row->elements)) {
                 $values   = [];
@@ -186,13 +240,21 @@ class JDirectory
 
                 if (!empty($elements)) {
                     foreach ($elements as $element) {
-                        list($val, $key) = is_array($element) ? $element : explode('==', $element);
+                        // Безпечний розбір елементів TV без "==" (щоб не передавати null у strlen у PHP 8.5).
+                        if (is_array($element)) {
+                            $val = (string) ($element[0] ?? '');
+                            $key = (string) ($element[1] ?? $val);
+                        } else {
+                            $parts = explode('==', (string) $element, 2);
+                            $val = $parts[0];
+                            $key = $parts[1] ?? $val;
+                        }
 
-                        if (strlen($val) == 0) {
+                        if ($val === '') {
                             $val = $key;
                         }
 
-                        if (strlen($key) == 0) {
+                        if ($key === '') {
                             $key = $val;
                         }
 
@@ -205,7 +267,7 @@ class JDirectory
                         'values' => $values,
                     ];
 
-                    if (in_array($row->type, ['checkbox', 'listbox-multiple'])) {
+                    if (in_array($row->type, ['checkbox', 'listbox-multiple'], true)) {
                         $result[$name]['multiple'] = true;
                     }
                 }
@@ -234,9 +296,9 @@ class JDirectory
             ],
 
             'tree_config' => [
-                'icon'              => svg('tabler-list-details')->toHtml(),
-                'icon_folder_open'  => svg('tabler-list-details')->toHtml(),
-                'icon_folder_close' => svg('tabler-list-details')->toHtml(),
+                'icon'              => self::icon('list-details', 'fa-list-alt', true),
+                'icon_folder_open'  => self::icon('list-details', 'fa-list-alt', true),
+                'icon_folder_close' => self::icon('list-details', 'fa-list-alt', true),
             ],
 
             'columns' => [
@@ -246,13 +308,13 @@ class JDirectory
                     'renderer' => function($value, $row, $config) {
                         if ($row->isfolder) {
                             return '
-                                ' . svg('tabler-folder')->toHtml() . '
-                                <a href="' . route('directory::show', ['container' => $config['id'], 'folder' => $row->id]) . '">' . $row->pagetitle . '</a>
+                                ' . self::icon('folder', 'fa-folder') . '
+                                <a href="' . route('directory::show', ['container' => $config['id'], 'folder' => $row->id]) . '">' . e($row->pagetitle) . '</a>
                             ';
                         } else {
                             return '
-                                ' . svg('tabler-file')->toHtml() . '
-                                <a href="index.php?a=27&id=' . $row->id . '" title="' . $config['lang']['edit_document'] . '" target="main">' . $row->pagetitle . '</a>
+                                ' . self::icon('file', 'fa-file-o') . '
+                                <a href="index.php?a=27&id=' . $row->id . '" title="' . e($config['lang']['edit_document'] ?? '') . '" target="main">' . e($row->pagetitle) . '</a>
                             ';
                         }
                     }

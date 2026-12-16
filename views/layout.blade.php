@@ -2,8 +2,8 @@
 
 <div class="directory-page">
     <h1>
-        {!! svg('tabler-list')->toHtml() !!}
-        @yield('pagetitle', __('directory::global.main_caption'))
+        {!! \Jevo\JDirectory\JDirectory::icon('list', 'fa-list') !!}
+        @yield('pagetitle', __('directory::messages.main_caption'))
     </h1>
 
     @yield('buttons')

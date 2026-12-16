@@ -2,18 +2,22 @@
 
 Event::listen('evolution.OnManagerNodePrerender', function($params) {
     $configs = evo()->directory->getConfigs();
+    $docId = $params['ph']['id'] ?? null;
 
-    if (isset($configs[ $params['ph']['id'] ])) {
-        $config = evo()->directory->getConfig($params['ph']['id']);
+    if ($docId !== null && isset($configs[$docId])) {
+        $config = evo()->directory->getConfig($docId);
 
-        $params['ph'] = array_merge(
-            $params['ph'],
-            $config['tree_config'],
-            [
-                'tree_page_click' => route('directory::show', $params['ph']['id']) . '?id=' . $params['ph']['id'],
-                'showChildren'    => '0',
-            ]
-        );
+        if ($config !== null) {
+            // Передаємо масив параметрів у route(), щоб уникнути count(int) у Laravel-хелпері Evo.
+            $params['ph'] = array_merge(
+                $params['ph'],
+                $config['tree_config'],
+                [
+                    'tree_page_click' => route('directory::show', ['container' => $docId]) . '?id=' . $docId,
+                    'showChildren'    => '0',
+                ]
+            );
+        }
     }
 
     return serialize($params['ph']);

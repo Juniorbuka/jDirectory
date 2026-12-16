@@ -1,15 +1,7 @@
 <?php
 
-$directoryIcon = str_replace('"', "'", svg('tabler-list-details')->toHtml());
-
 return [
     'ids' => [],
-
-    'tree_config' => [
-        'icon' => $directoryIcon,
-        'icon_folder_open' => $directoryIcon,
-        'icon_folder_close' => $directoryIcon,
-    ],
 
     'lang' => [
         'documents_list' => 'Список елементів',

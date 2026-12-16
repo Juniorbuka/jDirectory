@@ -1,25 +1,39 @@
 @extends('directory::layout')
 
+@php
+    /**
+     * Типи змінних для підказок IDE та статичного аналізу.
+     *
+     * @var \EvolutionCMS\Models\SiteContent $container
+     * @var \EvolutionCMS\Models\SiteContent|null $folder
+     * @var \Illuminate\Support\Collection<int, \EvolutionCMS\Models\SiteContent>|array<int, \EvolutionCMS\Models\SiteContent> $crumbs
+     * @var \Illuminate\Pagination\LengthAwarePaginator|\EvolutionCMS\Models\SiteContent[] $items
+     * @var array<string, mixed> $config
+     * @var array<string, string> $lang
+     * @var int $currentLimit
+     */
+@endphp
+
 @section('pagetitle', $folder ? $folder->pagetitle : $container->pagetitle)
 
 @section('buttons')
     <div id="actions">
         <div class="btn-group">
             <a class="btn btn-success" href="index.php?a=4&pid={{ $container->id }}">
-                {!! svg('tabler-file')->toHtml() !!}<span>{{ $lang['create_child'] }}</span>
+                {!! \Jevo\JDirectory\JDirectory::icon('file', 'fa-file-o') !!}<span>{{ $lang['create_child'] }}</span>
             </a>
 
             @if (request()->has('filter'))
                 <a href="javascript:;" class="btn btn-secondary" onclick="location = location.pathname;">
-                    {!! svg('tabler-circle-x')->toHtml() !!}<span>@lang('directory::messages.reset_filters')</span>
+                    {!! \Jevo\JDirectory\JDirectory::icon('circle-x', 'fa-times-circle') !!}<span>@lang('directory::messages.reset_filters')</span>
                 </a>
             @endif
 
             <a href="javascript:;" class="btn btn-secondary" onclick="location.reload();">
-                {!! svg('tabler-refresh')->toHtml() !!}<span>@lang('directory::messages.refresh')</span>
+                {!! \Jevo\JDirectory\JDirectory::icon('refresh', 'fa-refresh') !!}<span>@lang('directory::messages.refresh')</span>
             </a>
             <a class="btn btn-secondary" href="index.php?a=27&id={{ $container->id }}">
-                {!! svg('tabler-pencil')->toHtml() !!}<span>{{ $lang['edit_document'] }}</span>
+                {!! \Jevo\JDirectory\JDirectory::icon('pencil', 'fa-pencil') !!}<span>{{ $lang['edit_document'] }}</span>
             </a>
         </div>
     </div>
@@ -33,15 +47,17 @@
                     @if ($loop->last)
                         <li class="current-crumb">
                             {{ $crumb->pagetitle }}
+                        </li>
                     @else
                         <li class="crumb">
                             <a href="{{ route('directory::show', ['container' => $config['id'], 'folder' => $crumb->id != $container->id ? $crumb->id : null]) }}">
                                 @if ($loop->first)
-                                    {!! svg('tabler-home')->toHtml() !!}
+                                    {!! \Jevo\JDirectory\JDirectory::icon('home', 'fa-home') !!}
                                 @else
                                     {{ $crumb->pagetitle }}
                                 @endif
                             </a>
+                        </li>
                     @endif
                 @endforeach
             </ul>
@@ -87,7 +103,7 @@
                                 @foreach ($config['columns'] as $key => $column)
                                     <td class="{{ $key }}-column {{ $column['class'] ?? '' }}" {!! $column['attrs'] ?? '' !!}>
                                         @if ($key == 'pagetitle')
-                                            {!! svg('tabler-arrow-up')->toHtml() !!}
+                                            {!! \Jevo\JDirectory\JDirectory::icon('arrow-up', 'fa-level-up') !!}
                                             <a href="{{ route('directory::show', ['container' => $config['id'], 'folder' => $folder->parent != $container->id ? $folder->parent : null]) }}">
                                                 ...
                                             </a>
@@ -98,11 +114,11 @@
                         @endif
 
                         <tr>
-                            <td colspan="2"><button type="submit" style="width:100%">{!! svg('tabler-search')->toHtml() !!}</td>
+                            <td colspan="2"><button type="submit" style="width:100%" title="Применить фильтр">{!! \Jevo\JDirectory\JDirectory::icon('search', 'fa-search') !!}</button></td>
                             @foreach ($config['columns'] as $key => $column)
                                 <td class="{{ $key }}-column {{ $column['class'] ?? '' }}" {!! $column['attrs'] ?? '' !!}>
                                     @if (!isset($column['filterable']) || $column['filterable'] != false)
-                                        <input type="text" name="filter[{{  $key }}]" value="{{ Str::of($_GET['filter'][$key] ?? '')->trim() }}">
+                                        <input type="text" name="filter[{{ $key }}]" value="{{ trim((string) request()->input('filter.' . $key, '')) }}">
                                     @endif
                                 </td>
                             @endforeach
@@ -112,7 +128,7 @@
                         @forelse ($items as $item)
                             <tr class="{{ $item->deleted ? 'item-deleted' : ''}} {{ !$item->published ? 'item-unpublished' : ''}} {{ $item->hidemenu ? 'item-hidden' : ''}}" data-published="{{ $item->published }}" data-deleted="{{ $item->deleted }}" data-isfolder="{{ $item->isfolder }}" id="node{{ $item->id }}">
                                 <td data-published="{{ $item->published }}" data-deleted="{{ $item->deleted }}" data-isfolder="{{ $item->isfolder }}" data-href="@makeUrl($item->id)"><input type="checkbox" name="selected[]" value="{{ $item->id }}"></td>
-                                <td class="toggle-item-menu" onclick='directory.showMenu(event, {{ $item->id }}, "{{ htmlentities($item->pagetitle) }}");' oncontextmenu="this.onclick(event); return false;">{!! svg('tabler-menu-2')->toHtml() !!}</td>
+                                <td class="toggle-item-menu" data-title="{{ $item->pagetitle }}" onclick="directory.showMenu(event, {{ $item->id }}, this.dataset.title);" oncontextmenu="this.onclick(event); return false;">{!! \Jevo\JDirectory\JDirectory::icon('menu-2', 'fa-bars') !!}</td>
 
                                 @foreach ($config['columns'] as $key => $column)
                                     <td class="{{ $key }}-column {{ $column['class'] ?? '' }}" {!! $column['attrs'] ?? '' !!}>
@@ -197,35 +213,35 @@
 
         @if (evo()->hasPermission('new_document'))
             <div class="menuLink" id="item3" onclick="directory.menuHandler(3);">
-                {!! svg('tabler-file')->toHtml() !!}
+                {!! \Jevo\JDirectory\JDirectory::icon('file', 'fa-file-o') !!}
                 @lang('global.create_resource_here')
             </div>
         @endif
 
         @if (evo()->hasPermission('edit_document'))
             <div class="menuLink" id="item2" onclick="directory.menuHandler(2);">
-                {!! svg('tabler-edit')->toHtml() !!}
+                {!! \Jevo\JDirectory\JDirectory::icon('edit', 'fa-edit') !!}
                 @lang('global.edit_resource')
             </div>
         @endif
 
         @if (evo()->hasPermission('save_document'))
             <div class="menuLink" id="item5" onclick="directory.menuHandler(5);">
-                {!! svg('tabler-arrows-move')->toHtml() !!}
+                {!! \Jevo\JDirectory\JDirectory::icon('arrows-move', 'fa-arrows') !!}
                 @lang('global.move_resource')
             </div>
         @endif
 
         @if (evo()->hasPermission('new_document'))
             <div class="menuLink" id="item7" onclick="directory.menuHandler(7);">
-                {!! svg('tabler-copy')->toHtml() !!}
+                {!! \Jevo\JDirectory\JDirectory::icon('copy', 'fa-clone') !!}
                 @lang('global.resource_duplicate')
             </div>
         @endif
 
         @if (evo()->hasPermission('edit_document') && evo()->hasPermission('save_document'))
             <div class="menuLink" id="item11" onclick="directory.menuHandler(11);">
-                {!! svg('tabler-sort-ascending-numbers')->toHtml() !!}
+                {!! \Jevo\JDirectory\JDirectory::icon('sort-ascending-numbers', 'fa-sort-numeric-asc') !!}
                 @lang('global.sort_menuindex')
             </div>
         @endif
@@ -234,24 +250,24 @@
 
         @if (evo()->hasPermission('publish_document'))
             <div class="menuLink" id="item9" onclick="directory.menuHandler(9);" style="display: none;">
-                {!! svg('tabler-check')->toHtml() !!}
+                {!! \Jevo\JDirectory\JDirectory::icon('check', 'fa-check') !!}
                 @lang('global.publish_resource')
             </div>
 
             <div class="menuLink" id="item10" onclick="directory.menuHandler(10);" style="display: block;">
-                {!! svg('tabler-x')->toHtml() !!}
+                {!! \Jevo\JDirectory\JDirectory::icon('x', 'fa-close') !!}
                 @lang('global.unpublish_resource')
             </div>
         @endif
 
         @if (evo()->hasPermission('delete_document'))
             <div class="menuLink" id="item4" onclick="directory.menuHandler(4);" style="display: block;">
-                {!! svg('tabler-trash')->toHtml() !!}
+                {!! \Jevo\JDirectory\JDirectory::icon('trash', 'fa-trash') !!}
                 @lang('global.delete_resource')
             </div>
 
             <div class="menuLink" id="item8" onclick="directory.menuHandler(8);" style="display: none;">
-                {!! svg('tabler-restore')->toHtml() !!}
+                {!! \Jevo\JDirectory\JDirectory::icon('restore', 'fa-undo') !!}
                 @lang('global.undelete_resource')
             </div>
         @endif
@@ -260,7 +276,7 @@
 
         @if (evo()->hasPermission('new_document'))
             <div class="menuLink" id="item6" onclick="directory.menuHandler(6);">
-                {!! svg('tabler-link')->toHtml() !!}
+                {!! \Jevo\JDirectory\JDirectory::icon('link', 'fa-link') !!}
                 @lang('global.create_weblink_here')
             </div>
         @endif
@@ -269,13 +285,13 @@
 
         @if (evo()->hasPermission('view_document'))
             <div class="menuLink" id="item1" onclick="directory.menuHandler(1);">
-                {!! svg('tabler-info-circle')->toHtml() !!}
+                {!! \Jevo\JDirectory\JDirectory::icon('info-circle', 'fa-info') !!}
                 @lang('global.resource_overview')
             </div>
         @endif
 
         <div class="menuLink" id="item12" onclick="directory.menuHandler(12);">
-            {!! svg('tabler-eye')->toHtml() !!}
+            {!! \Jevo\JDirectory\JDirectory::icon('eye', 'fa-eye') !!}
             @lang('global.preview_resource')
         </div>
     </div>
@@ -302,7 +318,11 @@
                 });
 
                 $('.limits select').on('change', function() {
-                    $.post("{{ route('directory::limit', $container->id) }}", {limit: $(this).val()}, function(response) {
+                    // Передаємо параметр маршруту масивом і CSRF-токен для VerifyCsrfToken.
+                    $.post("{{ route('directory::limit', ['container' => $container->id]) }}", {
+                        limit: $(this).val(),
+                        _token: '{{ csrf_token() }}'
+                    }, function(response) {
                         location.reload();
                     });
                 });

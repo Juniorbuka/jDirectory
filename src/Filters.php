@@ -21,9 +21,9 @@ class Filters
             $filterRequest = $this->getFilterRequest();
             foreach($fields as $field) {
                 if(!empty($filterRequest[$field]) && is_scalar($filterRequest[$field])) {
-                    $value = trim($filterRequest[$field]);
-                    if(strpos($value, '=') === 0) {
-                        //точное совпадение
+                    $value = trim((string) $filterRequest[$field]);
+                    if (strpos($value, '=') === 0) {
+                        // Точний збіг значення поля.
                         $query = $query->where('site_content.' . $field, ltrim($value, '='));
                     } else {
                         $query = $query->where('site_content.' . $field, 'like', '%' . $value . '%');
@@ -42,18 +42,19 @@ class Filters
             foreach($fields as $field) {
                 if(!empty($filterRequest[$field]) && is_scalar($filterRequest[$field])) {
                     $op = 'like';
-                    $value = trim($filterRequest[$field]);
+                    $value = trim((string) $filterRequest[$field]);
                     $cast = '';
                     switch(true) {
                         case strpos($value, '>=') === 0:
                             $op = '>=';
                             $value = ltrim($value, '>=');
-                            $cast == ':UNSIGNED';
+                            // Приводимо значення до числа для коректного порівняння в tvFilter().
+                            $cast = ':UNSIGNED';
                             break;
                         case strpos($value, '<=') === 0:
                             $op = '<=';
                             $value = ltrim($value, '<=');
-                            $cast == ':UNSIGNED';
+                            $cast = ':UNSIGNED';
                             break;
                         case strpos($value, '!=') === 0:
                             $op = '!=';
@@ -66,12 +67,12 @@ class Filters
                         case strpos($value, '>') === 0:
                             $op = '>';
                             $value = ltrim($value, '>');
-                            $cast == ':UNSIGNED';
+                            $cast = ':UNSIGNED';
                             break;
                         case strpos($value, '<') === 0:
                             $op = '<';
                             $value = ltrim($value, '<');
-                            $cast == ':UNSIGNED';
+                            $cast = ':UNSIGNED';
                             break;
                         default:
                             break;
